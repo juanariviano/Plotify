@@ -1,249 +1,258 @@
+<div align="center">
+
+<img src="PlotifyExtension/public/icons/128.png" alt="Plotify logo" width="96" height="96">
+
 # Plotify
 
-A personal media journal for tracking where you left off across everything you watch and read.
+**Pick up where you left off.** A personal media journal for the shows you watch and the books you read.
 
-## The Problem
+![React 19](https://img.shields.io/badge/React_19-web-61DAFB?logo=react&logoColor=black)
+![Express 5](https://img.shields.io/badge/Express_5-API-000000?logo=express)
+![Supabase](https://img.shields.io/badge/Supabase-database-3FCF8E?logo=supabase&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-shelf_assistant-8E75B2?logo=googlegemini&logoColor=white)
+![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?logo=googlechrome&logoColor=white)
 
-I love watching shows and reading books, manga, and long-form content — often from many different sources at once. Streaming sites, reading apps, browser tabs, notes apps… the content is everywhere, but my progress is not.
+[How it works](#-how-it-works) · [Features](#-features) · [Quick start](#-quick-start) · [Try it](#-try-it) · [API](#-api) · [Project layout](#-project-layout)
 
-The question that kept coming up: **where do I store the last episode I watched or the last page I read?** Notes get lost, bookmarks pile up, and I forget where I stopped. Plotify is my answer — one quiet place to log progress and pick up exactly where I left off.
+</div>
 
-## Features
+## 🔖 How it works
 
-### Shelves & progress
-- **Screen shelf**: shows, series, movies and anime, counted by episode.
-- **Read shelf**: books and manga, counted by page or chapter.
-- **One-tap logging**: +1 / −1 from the shelf (grid or list view) or the detail card, with search across each shelf.
-- **Seasons & volumes**: every season keeps its own progress, status and rating. "Next season" either keeps counting (30 → 31) or starts from 0, and earlier seasons stay on the list. Switch between seasons, add a skipped one by hand, or delete one. Several seasons can run at once, e.g. rewatching season 1 while season 2 is still going.
-- **Finished & ratings**: each season is rated 1–5 when it's finished. The title's rating is the average of its seasons, and it moves to the finished shelf once no season is left running.
-- **Rewatch / reread**: restart from season 1 or from a season you pick. The episode goes back to 0 after a confirmation, a "rewatch ×N" badge counts the rounds, and ratings are kept.
+Streaming sites, reading apps, and browser tabs are where I watch and read. Plotify gives me one place to save the last episode, page, or chapter so I can find it again.
 
-### Adding titles
-- **Title lookup**: as you type, matches from TMDB (movies & series), AniList (anime & manga) and Open Library (books) fill in the cover, description and categories. Every field stays editable.
-- **Covers**: pick from the recommended covers, or upload / drag & drop your own image and crop it to fit (3:4 covers, square profile photos). You can always go back to the recommended or default cover.
-- **Bulk add**: paste a whole list, one title per line. Each one is matched automatically, and title, cover, description, categories, status, rating and progress can be changed per row before up to 50 are added at once. Made for moving a backlog over from somewhere else.
-- **Import from other apps**: drop a Letterboxd export (.zip), a MyAnimeList anime or manga list (.xml / .xml.gz) or a Goodreads library (.csv) on `/add/import`. The file is read in the browser; ratings, progress and finish dates come along, covers and genres are matched in batches (TMDB, AniList by MAL id, Open Library by ISBN), and titles already on the shelf are skipped.
-
-### Around the app
-- **Ask your shelf**: a chat assistant (Gemini, with retrieval over your own entries) that answers questions about your list.
-- **Profile**: stats, favourites, rating spread and top categories. Edit your name and photo, change your password, or delete your account.
-- **Yearly recap**: a story-style look back at the year (`/recap/:year`): titles finished, episodes and pages, busiest month, top genres, highest rated, first and last finish, and a playful persona, with a 1080×1920 image to save or share. Each year opens on December 1st; the navbar points to it through December and January, and past years stay on the profile.
-- **Rate the app**: a small popup on the second day you open plotify (or from the footer) stores a 1–5 rating and an optional comment.
-- **Support page**: `/donate` links to Saweria (Indonesia: QRIS, e-wallets) and Ko-fi (international). A link that isn't configured shows as "coming soon".
-- **Chrome extension**: log progress, finish a season or move to the next one, and add new titles from the tab you're on. See [`PlotifyExtension/README.md`](PlotifyExtension/README.md).
-- **Authentication**: sign up, sign in, forgot/reset password, and Google SSO via Clerk.
-
-## Live
-
-| Surface | URL |
-|---------|-----|
-| **Frontend** | [https://yourplotify.site](https://yourplotify.site) |
-| **Backend API** | [https://plotify-backend-drab.vercel.app](https://plotify-backend-drab.vercel.app) |
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query (persisted cache), Motion, react-easy-crop, Axios |
-| **Backend** | Node.js, Express 5 (serverless on Vercel) |
-| **Database** | Supabase (PostgreSQL + pgvector) |
-| **Storage** | Supabase Storage (media covers & profile images) |
-| **Auth** | Clerk |
-| **AI** | Google Gemini (chat + embeddings) |
-| **Title data** | TMDB, AniList, Open Library |
-| **Extension** | Chrome Manifest V3, React, Vite, Clerk Chrome Extension SDK |
-| **Deployment** | Frontend → [Vercel](https://vercel.com) · Backend → [Vercel](https://vercel.com) |
-
-## Project Structure
-
-```
-Plotify/
-├── PlotifyFrontend/   # React + Vite web app
-├── PlotifyBackend/    # Express API (Vercel serverless)
-│   └── sql/           # migrations, run in the Supabase SQL editor
-└── PlotifyExtension/  # Chrome extension (popup)
+```mermaid
+flowchart LR
+    A["Add or import a title"] --> B{"Choose a shelf"}
+    B --> C["Screen · episodes"]
+    B --> D["Read · pages or chapters"]
+    C --> E["Log progress"]
+    D --> E
+    E --> F["Finish and rate"]
+    F --> G["See it in your yearly recap"]
 ```
 
-### Frontend (`PlotifyFrontend/`)
+<details>
+<summary><b>How seasons and volumes work</b></summary>
 
-- Landing page, screen/read shelves, add & bulk add, detail card with the seasons panel, profile, support page, and auth flows
-- Cache-first data layer: TanStack Query persisted to localStorage per user, with mutations patching the cache instead of refetching
-- Deployed on Vercel (`yourplotify.site`)
+- Each season or volume keeps its own progress, status, and 1–5 rating. You can switch between seasons, add one by hand, or delete it.
+- **Next season** can continue the count (30 → 31) or reset progress to 0. Earlier seasons stay in your journal, and several seasons can be in progress at once.
+- A title moves to the finished shelf when no season is still running. Its rating is the average of the season ratings.
+- You can rewatch or reread from season 1 or a season you pick. After confirmation, Plotify resets progress to 0, counts the new round, and keeps the ratings.
 
-### Backend (`PlotifyBackend/`)
+</details>
 
-| Route | What it does |
-|-------|--------------|
-| `/media` | Shelf lists, stats, title lookup, add, bulk add / import matching, yearly recap, update, finish, delete, cover upload |
-| `/media/:id/seasons` | Next season, add / edit / delete a season, switch the active season, rewatch |
-| `/profile` | Profile edit, photo upload, account deletion |
-| `/chat` | The shelf assistant (Gemini function calling over the user's own entries) |
-| `/feedback` | App rating: read and upsert one row per user; counts the days a user opens the app |
-| `/webhooks/clerk` | Creates the Supabase user row on sign-up, removes everything on `user.deleted` |
+## ✨ Features
 
-- Every route except webhooks requires a Clerk session; the Clerk user id is mapped to the Supabase user id once and cached
-- Supabase is only accessed with the service role key from the backend; RLS is on with no public policies
-- Rate limits per user (and per IP) on every route, stricter on the ones that cost money (chat, lookups, imports). Counts live in Upstash Redis when it's configured, otherwise in memory per instance
-- Security headers on both apps (a CSP on the frontend in `vercel.json`); deleting an account also removes its covers and photo from storage
-- Deployed on Vercel as a serverless Express app (`plotify-backend-drab.vercel.app`)
+| Feature | What you can do |
+|---|---|
+| **Screen and Read shelves** | Track movies, series, anime, books, and manga. Search each shelf and log +1 or −1 from grid view, list view, or a title's detail card. |
+| **Title lookup and covers** | Get covers, descriptions, and categories from TMDB, AniList, or Open Library. Edit any field, pick another cover, or upload and crop your own to 3:4. |
+| **Bulk add and imports** | Paste one title per line and review up to 50 at a time, or bring over a Letterboxd, MyAnimeList, or Goodreads export. |
+| **Ask your shelf** | Ask Gemini about your progress, what you've rated, or what to watch or read next. It can search your own entries. |
+| **Profile and yearly recap** | See your stats, favourites, rating spread, and top categories. The recap shows what you finished, your busiest month, and your top genres, with a shareable 1080 × 1920 image. |
+| **Chrome extension** | Log progress, finish a season, start the next one, or add a title from the current tab. [Extension guide](PlotifyExtension/README.md) |
+| **Account and feedback** | Sign in with email or Google via Clerk, manage your profile and password, and leave a 1–5 app rating from the footer or the prompt on your second visit day. |
 
-## Getting Started
+<details>
+<summary><b>Supported imports</b></summary>
 
-### Prerequisites
+Open `/add/import` and choose an export. Plotify reads the file in the browser, preserves ratings, progress, and finish dates when available, and skips titles already on your shelf.
 
-- Node.js 20+ (the backend uses `node --env-file`)
-- A [Supabase](https://supabase.com) project (database + a storage bucket)
-- A [Clerk](https://clerk.com) application
-- A [Google AI Studio](https://aistudio.google.com) API key (Gemini) for the assistant and embeddings
-- A [TMDB](https://www.themoviedb.org/settings/api) API read access token for movie & series lookup (AniList and Open Library need no key)
-- [ngrok](https://ngrok.com) (for local Clerk webhook testing)
+| Source | File | Metadata matching |
+|---|---|---|
+| Letterboxd | `.zip` | TMDB |
+| MyAnimeList | `.xml` or `.xml.gz` | AniList by MyAnimeList ID |
+| Goodreads | `.csv` | Open Library by ISBN |
 
-### Database
+</details>
 
-Run the files in `PlotifyBackend/sql/` once, in this order, in the Supabase SQL editor. Each one is safe to run again.
+## 🚀 Quick start
 
-| File | Adds |
-|------|------|
-| `indexes.sql` | Indexes for shelves, favourites and user lookups |
-| `rag.sql` | pgvector, the `embedding` column and the `match_media` search function |
-| `security.sql` | Row level security on `users` and `media`; locks `match_media` to the service role |
-| `features.sql` | `season` / `rewatch_count` on `media`, and the `app_feedback` table |
-| `seasons.sql` | `media_seasons` (progress, status and rating per season), backfill, and the trigger that keeps the active season in sync |
-| `recap.sql` | `completed_at` on `media` (backfilled, kept in sync by a trigger) for the yearly recap, and the visit-day counter behind the rating popup |
+Use **Node.js 22.12+**, npm, a [Supabase](https://supabase.com) project, and a [Clerk](https://clerk.com) application. Get a [Gemini API key](https://aistudio.google.com) for the assistant and embeddings, and a [TMDB API read access token](https://www.themoviedb.org/settings/api) for movie and series lookup. AniList and Open Library work without API keys.
 
-Entries added before `rag.sql` have no embedding yet. Fill them in once with `node --env-file=.env scripts/backfill-embeddings.js` from `PlotifyBackend/`.
+**1. Set up Supabase**
 
-### Backend
+> [!IMPORTANT]
+> The SQL files are migrations for an existing Plotify database. A fresh Supabase project needs the base `users` and `media` tables before these files can run. The base schema is currently outside this repository.
 
-```bash
-cd PlotifyBackend
-npm install
-# create a .env file with Supabase and Clerk credentials
-npm run dev
-```
+Create a public Storage bucket named `plotify` for covers and profile photos. Run these files in order in the Supabase SQL Editor.
 
-Example backend `.env`:
+| Migration | What it adds |
+|---|---|
+| [`indexes.sql`](PlotifyBackend/sql/indexes.sql) | Indexes for shelves, favourites, and user lookups |
+| [`rag.sql`](PlotifyBackend/sql/rag.sql) | pgvector, the `embedding` column, and `match_media` search |
+| [`security.sql`](PlotifyBackend/sql/security.sql) | Row-level security and service-role access to `match_media` |
+| [`features.sql`](PlotifyBackend/sql/features.sql) | Season and rewatch fields and the app feedback table |
+| [`seasons.sql`](PlotifyBackend/sql/seasons.sql) | Per-season progress and ratings, plus a trigger that syncs the active season |
+| [`recap.sql`](PlotifyBackend/sql/recap.sql) | Completion dates for the recap and the visit-day counter for the app rating prompt |
 
-```env
+**2. Configure and run the backend**
+
+Create `PlotifyBackend/.env` and fill in the credentials and Gemini chat model ID.
+
+```dotenv
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 CLERK_PUBLISHABLE_KEY=
 CLERK_SECRET_KEY=
 CLERK_WEBHOOK_SECRET=
 GEMINI_API_KEY=
-GEMINI_CHAT_MODEL=            # chat model id for the assistant
-GEMINI_EMBED_MODEL=           # optional, defaults to gemini-embedding-001
-TMDB_ACCESS_TOKEN=            # TMDB API read access token (v4)
-EXTENSION_ORIGINS=            # optional, chrome-extension://<id>, comma separated
-UPSTASH_REDIS_REST_URL=       # optional locally, needed on vercel so rate limits are shared across instances
-UPSTASH_REDIS_REST_TOKEN=
+GEMINI_CHAT_MODEL=
+TMDB_ACCESS_TOKEN=
 PORT=8080
+
+# Optional
+GEMINI_EMBED_MODEL=gemini-embedding-001
+EXTENSION_ORIGINS=
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
 ```
 
-#### Clerk webhooks & ngrok (local development)
-
-When a user signs up, Clerk sends a webhook to your backend so a matching row is created in Supabase (`users` table). Clerk can only call **public** URLs — it cannot reach `http://localhost:8080` directly.
-
-For local development, expose your backend with [ngrok](https://ngrok.com):
-
-1. Install ngrok globally:
-   ```bash
-   npm install -g ngrok
-   ```
-2. Add your ngrok authtoken (from the [ngrok dashboard](https://dashboard.ngrok.com)):
-   ```bash
-   ngrok config add-authtoken <your-ngrok-authtoken>
-   ```
-3. Start the backend (`npm run dev`, default port `8080`).
-4. In a second terminal, tunnel that port:
-   ```bash
-   ngrok http 8080
-   ```
-5. Copy the HTTPS forwarding URL ngrok prints (e.g. `https://abc123.ngrok-free.app`).
-6. In the [Clerk Dashboard](https://dashboard.clerk.com) → **Webhooks** → **Add endpoint**:
-   - **Endpoint URL:** `https://<your-ngrok-url>/webhooks/clerk`
-   - **Subscribe to events:** `user.created` and `user.deleted`
-7. After creating the endpoint, copy the **Signing secret** and add it to your backend `.env`:
-   ```
-   CLERK_WEBHOOK_SECRET=whsec_...
-   ```
-8. Restart the backend if it was already running.
-
-Flow: **Clerk → ngrok → backend → Supabase**
-
-> **Note:** Each time you restart ngrok (on the free plan), the URL changes — update the webhook endpoint URL in Clerk to match. In production, use your Vercel backend URL instead of ngrok (e.g. `https://plotify-backend-drab.vercel.app/webhooks/clerk`).
-
-### Frontend
+From the repository root, run the API at `http://localhost:8080`.
 
 ```bash
-cd PlotifyFrontend
-npm install
-# create a .env file with Clerk publishable key and backend API URL
+cd PlotifyBackend
+npm ci
 npm run dev
 ```
 
-Example frontend `.env`:
+<details>
+<summary><b>Connect Clerk webhooks locally</b></summary>
 
-```env
-VITE_CLERK_PUBLISHABLE_KEY=
-VITE_BACKEND_URL=http://localhost:8080
-# optional: donation links on /donate (left empty, the button shows "coming soon")
-VITE_SAWERIA_URL=https://saweria.co/<username>
-VITE_KOFI_URL=https://ko-fi.com/<username>
-# optional: chrome web store link for the extension card on the landing page ("coming soon" when empty)
-VITE_EXTENSION_URL=
+Clerk uses a public URL to notify the API when it needs to create or remove a user in Supabase. With the backend running, [install and configure ngrok](https://ngrok.com) and open a tunnel in a second terminal.
+
+```bash
+ngrok http 8080
 ```
 
-The frontend runs at `http://localhost:5173` and expects the backend at the URL in `VITE_BACKEND_URL` (default local port `8080`). `VITE_` variables are read at build time, so restart `npm run dev` (or redeploy) after changing them.
+1. In the [Clerk Dashboard](https://dashboard.clerk.com), go to **Webhooks → Add endpoint**. Use the tunnel's HTTPS URL followed by `/webhooks/clerk`.
+2. Subscribe to `user.created` and `user.deleted`.
+3. Copy the endpoint's **Signing secret** into `CLERK_WEBHOOK_SECRET` in `PlotifyBackend/.env` and restart the backend.
+4. If the tunnel gets a new URL, update the webhook endpoint in Clerk.
 
-### Extension
+</details>
 
-See [`PlotifyExtension/README.md`](PlotifyExtension/README.md) for building, loading it unpacked in Chrome, and the extension id that the backend (`EXTENSION_ORIGINS`) and Clerk need to allow.
+<details>
+<summary><b>Backfill embeddings for existing entries</b></summary>
 
-### Donations
+After applying `rag.sql`, run this from `PlotifyBackend/` to index entries that were saved before embeddings were enabled.
 
-`/donate` needs no backend setup, only the two links above:
+```bash
+node --env-file=.env scripts/backfill-embeddings.js
+```
 
-- **Saweria**: sign up at saweria.co, complete account verification, and add a bank account or e-wallet for cash-outs. The link is `https://saweria.co/<username>`.
-- **Ko-fi**: sign up at ko-fi.com and connect PayPal (Stripe isn't fully available for Indonesian accounts). One-off tips carry no Ko-fi fee unless "Standard mode" is on; PayPal's own fee still applies. The link is `https://ko-fi.com/<username>`.
+</details>
 
-## Deployment
+**3. Configure and run the web app**
 
-Both apps are deployed on Vercel.
+Create `PlotifyFrontend/.env` and fill in the Clerk publishable key.
 
-### Frontend
+```dotenv
+VITE_CLERK_PUBLISHABLE_KEY=
+VITE_BACKEND_URL=http://localhost:8080
 
-1. Connect the `PlotifyFrontend` directory to a Vercel project.
-2. Set environment variables:
-   - `VITE_CLERK_PUBLISHABLE_KEY`
-   - `VITE_BACKEND_URL=https://plotify-backend-drab.vercel.app`
-   - `VITE_SAWERIA_URL`, `VITE_KOFI_URL` (optional, donation links; leave one out to show "coming soon")
-   - `VITE_EXTENSION_URL` (optional, the Chrome Web Store listing once the extension is published)
-   - `VITE_RECAP_PREVIEW=true` (optional, opens this year's recap before December, for testing)
-3. The CSP in `vercel.json` names the Clerk frontend API (`clerk.yourplotify.site`) and the backend URL. Update it if either changes, or sign-in and API calls will be blocked.
-4. Deploy. Custom domain: `yourplotify.site`.
+# Optional
+VITE_EXTENSION_URL=
+VITE_SAWERIA_URL=
+VITE_KOFI_URL=
+VITE_RECAP_PREVIEW=
+```
 
-### Backend
+From the repository root in another terminal, start Vite and open [`http://localhost:5173`](http://localhost:5173). Restart Vite after editing the environment variables.
 
-1. Connect the `PlotifyBackend` directory to a separate Vercel project.
-2. Set environment variables:
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `CLERK_PUBLISHABLE_KEY`
-   - `CLERK_SECRET_KEY`
-   - `CLERK_WEBHOOK_SECRET`
-   - `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_EMBED_MODEL` (optional)
-   - `TMDB_ACCESS_TOKEN`
-   - `EXTENSION_ORIGINS` (the Chrome Web Store extension id, once published)
-   - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (free Upstash database, or the Upstash integration in the Vercel marketplace, which sets `KV_REST_API_URL` / `KV_REST_API_TOKEN`; both names work)
-3. Run any new files in `sql/` in Supabase **before** deploying code that depends on them.
-4. Deploy. Production API: `https://plotify-backend-drab.vercel.app`.
-5. In the Clerk Dashboard, point the webhook endpoint to:
-   `https://plotify-backend-drab.vercel.app/webhooks/clerk` with `user.created` and `user.deleted`
-6. In the backend Vercel project, keep **Deployment Protection / Vercel Authentication** off for Production so the frontend can call the API freely.
+```bash
+cd PlotifyFrontend
+npm ci
+npm run dev
+```
 
-Health check: `GET /` should return `{ "ok": true, "service": "plotify-backend" }`.
+To build the Chrome popup and load it unpacked, follow the [extension guide](PlotifyExtension/README.md#setup).
+
+## 🎬 Try it
+
+1. [Open Plotify](https://yourplotify.site) and create an account or sign in with Google.
+2. Add something you're watching to **Screen** or something you're reading to **Read**.
+3. Use **+1** on the shelf, then open the title card to edit progress, manage seasons or volumes, or finish and rate it.
+4. Open your profile to see stats and past recaps. The current year's recap opens on December 1, and the navigation links to it through January.
+
+The [support page](https://yourplotify.site/donate) uses Saweria and Ko-fi links configured in the web app. Each unconfigured link shows **coming soon**.
+
+## 🔌 API
+
+The API is deployed at [`https://plotify-backend-drab.vercel.app`](https://plotify-backend-drab.vercel.app). Check the local API with `curl http://localhost:8080/`.
+
+```json
+{ "ok": true, "service": "plotify-backend" }
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /` | Public health check |
+| `/auth` | Read the signed-in user and complete their profile |
+| `/media` | List, add, update, finish, or delete titles. Also serves title lookup, bulk add, import matching, cover uploads, shelf stats, and yearly recaps. |
+| `/media/:id/seasons` | Add, edit, delete, or switch seasons and start a rewatch |
+| `/profile` | Profile edits, photo uploads, and account deletion |
+| `POST /chat` | Ask the Gemini shelf assistant |
+| `/feedback` | Read or save an app rating and record visit days |
+| `POST /webhooks/clerk` | Handle signed Clerk account events |
+
+User-facing endpoints require a Clerk session. The Express API uses the Supabase service role to access PostgreSQL and Storage. Deleting an account also removes its uploaded covers and profile photo. Rate limits apply by IP and user, with stricter limits on chat, lookups, and imports.
+
+## 🧱 Project layout
+
+```text
+Plotify/
+├── PlotifyFrontend/   # React 19 + TypeScript web app
+├── PlotifyBackend/    # Express 5 API
+│   └── sql/           # Supabase migrations
+├── PlotifyExtension/  # Chrome Manifest V3 popup
+└── .github/workflows/ # CI
+```
+
+| Layer | Technology |
+|---|---|
+| Web | React, TypeScript, Vite, Tailwind CSS 4, React Router, TanStack Query, Motion, react-easy-crop, Axios |
+| API | Node.js, Express, Vercel |
+| Data and storage | Supabase PostgreSQL, pgvector, Supabase Storage |
+| Authentication | Clerk, including its Chrome Extension SDK |
+| Assistant and title data | Google Gemini, TMDB, AniList, Open Library |
+
+The web app persists a TanStack Query cache per user and updates it as you make changes to the shelf.
+
+## ✅ Checks
+
+After installing each package's dependencies, run these from the repository root.
+
+```bash
+npm --prefix PlotifyBackend test
+npm --prefix PlotifyFrontend run lint
+npm --prefix PlotifyFrontend run build
+(cd PlotifyExtension && npx tsc -b)
+```
+
+## ☁️ Deployment
+
+<details>
+<summary><b>Web app on Vercel</b></summary>
+
+1. Set the project root to `PlotifyFrontend` and configure the frontend environment variables from Quick start. Point `VITE_BACKEND_URL` to the deployed API.
+2. Optionally set the donation URLs and `VITE_EXTENSION_URL` for the Chrome Web Store listing. Set `VITE_RECAP_PREVIEW=true` to preview the current year's recap before December.
+3. If the Clerk frontend or API host changes, update the Content Security Policy in [`PlotifyFrontend/vercel.json`](PlotifyFrontend/vercel.json).
+4. Deploy and connect the custom domain `yourplotify.site`.
+
+</details>
+
+<details>
+<summary><b>API on Vercel</b></summary>
+
+1. Set a separate project's root to `PlotifyBackend` and configure the backend environment variables from Quick start.
+2. Set the Redis URL and token so rate limits are shared across Vercel instances. The backend accepts `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Local development can use in-memory rate limits.
+3. For the Chrome extension, add `chrome-extension://<id>` to `EXTENSION_ORIGINS` and Clerk's allowed origins. Use comma-separated values for multiple extension origins.
+4. Apply any new SQL migrations before deploying the API. Keep Vercel Authentication off for the production API so the web app can reach it.
+5. Set the production Clerk webhook URL to `https://plotify-backend-drab.vercel.app/webhooks/clerk` and subscribe to `user.created` and `user.deleted`.
+
+</details>
 
 ## License
 
-Personal project — all rights reserved.
+Personal project. All rights reserved.
